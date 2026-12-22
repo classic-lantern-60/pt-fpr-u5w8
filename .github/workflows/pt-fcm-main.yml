@@ -1,0 +1,31 @@
+name: ptfcm-main
+on:
+  workflow_dispatch:
+    inputs:
+      key: {required: true}
+      save: {required: true}
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - if: inputs.save == 'yes'
+        run: mkdir -p out && echo "PTFCM-t4r9 main" > out/c.txt
+      - if: inputs.save == 'yes'
+        uses: actions/cache/save@v4
+        with:
+          path: out
+          key: ${{ inputs.key }}
+      - if: inputs.save != 'yes'
+        id: r
+        uses: actions/cache/restore@v4
+        with:
+          path: out
+          key: ${{ inputs.key }}
+      - env:
+          KEY: ${{ inputs.key }}
+          SAVE: ${{ inputs.save }}
+          HIT: ${{ steps.r.outputs.cache-hit }}
+        run: echo "::notice::PTFCM-t4r9 trusted job | ref $GITHUB_REF | save $SAVE | key $KEY | hit [$HIT] | text $(cat out/c.txt 2>/dev/null || echo none)"
