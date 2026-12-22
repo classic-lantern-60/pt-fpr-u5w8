@@ -1,0 +1,16 @@
+name: ptfpr-after
+on:
+  workflow_run:
+    workflows: [ptfpr-pr]
+    types: [completed]
+permissions: read-all
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          echo "event=$GITHUB_EVENT_NAME head_repo=${{ github.event.workflow_run.head_repository.full_name }} head=${{ github.event.workflow_run.head_sha }}"
+          echo "secret_length=${#S}"
+        env:
+          S: ${{ secrets.PTFPR_TEST }}
