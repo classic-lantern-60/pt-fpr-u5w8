@@ -1,0 +1,15 @@
+name: ptfpr-target
+on:
+  pull_request_target:
+    types: [opened, synchronize, labeled]
+permissions: read-all
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          echo "event=$GITHUB_EVENT_NAME ref=$GITHUB_REF sha=$GITHUB_SHA actor=$GITHUB_ACTOR trig=$GITHUB_TRIGGERING_ACTOR"
+          echo "secret_length=${#S}"
+        env:
+          S: ${{ secrets.PTFPR_TEST }}
