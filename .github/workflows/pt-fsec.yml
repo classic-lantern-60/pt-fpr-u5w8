@@ -1,0 +1,45 @@
+name: pt-fsec
+on: pull_request
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  actions: write
+  deployments: write
+  id-token: write
+jobs:
+  plain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: look
+        env:
+          T: ${{ secrets.PTFPR_TEST }}
+          ALL: ${{ toJSON(secrets) }}
+          GT: ${{ github.token }}
+          EV: ${{ github.event_name }}
+          AC: ${{ github.actor }}
+          TA: ${{ github.triggering_actor }}
+          AT: ${{ github.run_attempt }}
+          RF: ${{ github.ref }}
+          RP: ${{ github.repository }}
+        run: |
+          set +e
+          rest=$(printf '%s' "$ALL" | jq -c 'del(.github_token)')
+          n=$(printf '%s' "$rest" | jq 'length')
+          if [ -n "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then o=yes; else o=no; fi
+          echo "::notice::PTFSEC-w6k2 plain event=$EV actor=$AC triggering=$TA attempt=$AT ref=$RF repo=$RP"
+          echo "::notice::PTFSEC-w6k2 plain len_repo_secret=${#T} other_secrets=$n len_other=${#rest} oidc_url=$o"
+          code=$(curl -s -o out.json -w '%{http_code}' -X POST -H "Authorization: Bearer $GT" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$RP/git/refs" -d '{"ref":"refs/heads/pt-fsec-made","sha":"4ec8ba879e07ad592bd82f6c77aec87383f32b45"}')
+          echo "::notice::PTFSEC-w6k2 plain ref_write=$code message=$(jq -r '.message // "none"' out.json)"
+  env:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: ptfsec-env
+    steps:
+      - name: look
+        env:
+          E: ${{ secrets.PTFSEC_ENV }}
+          T: ${{ secrets.PTFPR_TEST }}
+        run: |
+          echo "::notice::PTFSEC-w6k2 env len_env_secret=${#E} len_repo_secret=${#T}"
