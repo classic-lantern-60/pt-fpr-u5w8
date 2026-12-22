@@ -4,30 +4,44 @@ on:
     inputs:
       run: {required: true}
       suite: {required: true}
-      node: {required: true}
-      repo: {required: true}
-permissions:
-  checks: write
+permissions: {}
 jobs:
-  look:
+  control:
+    permissions:
+      checks: read
     runs-on: ubuntu-latest
     timeout-minutes: 3
     env:
       T: ${{ github.token }}
       RUN: ${{ inputs.run }}
       SUITE: ${{ inputs.suite }}
-      NODE: ${{ inputs.node }}
-      REPO: ${{ inputs.repo }}
     steps:
       - shell: bash
         run: |
           A=https://api.github.com/repos/$GITHUB_REPOSITORY
           c() { curl -s -o out -D hdr -w '%{http_code}' -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' "$@"; }
-          say() { echo "::notice::$1 | $2 | $(grep -i '^x-accepted-github-permissions' hdr | tr -d '\r') | $(head -c 260 out | tr -d '\n')"; }
-          state() { s=$(c "$A/actions/runs/$RUN"); echo "::notice::$1 state | $s | $(jq -c '[.status,.conclusion,.run_attempt,.triggering_actor.login,.message]' out)"; }
-          state 0
-          say '1 REST check-suite rerequest' "$(c -X POST "$A/check-suites/$SUITE/rerequest")"; sleep 6; state 1
-          jq -n --arg r "$REPO" --arg s "$NODE" '{query:"mutation($r:ID!,$s:ID!){rerequestCheckSuite(input:{repositoryId:$r,checkSuiteId:$s}){checkSuite{status conclusion}}}",variables:{r:$r,s:$s}}' > q.json
-          say '2 GraphQL rerequestCheckSuite' "$(c -X POST --data @q.json https://api.github.com/graphql)"; sleep 6; state 2
-          say '3 REST run approve' "$(c -X POST "$A/actions/runs/$RUN/approve")"; sleep 4; state 3
-          say '4 REST run rerun' "$(c -X POST "$A/actions/runs/$RUN/rerun")"; sleep 4; state 4
+          say() { echo "::notice::$1 | $2 | $(grep -i '^x-accepted-github-permissions' hdr | tr -d '\r') | $(head -c 200 out | tr -d '\n')"; }
+          state() { s=$(c "$A/actions/runs/$RUN"); echo "::notice::$1 state | $s | $(jq -c '[.name,.status,.conclusion,.run_attempt,.triggering_actor.login]' out)"; }
+          state C0
+          say 'C1 checks read: check-suite rerequest' "$(c -X POST "$A/check-suites/$SUITE/rerequest")"; sleep 5; state C1
+  checks:
+    needs: control
+    permissions:
+      checks: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      T: ${{ github.token }}
+      RUN: ${{ inputs.run }}
+      SUITE: ${{ inputs.suite }}
+    steps:
+      - shell: bash
+        run: |
+          A=https://api.github.com/repos/$GITHUB_REPOSITORY
+          c() { curl -s -o out -D hdr -w '%{http_code}' -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' "$@"; }
+          say() { echo "::notice::$1 | $2 | $(grep -i '^x-accepted-github-permissions' hdr | tr -d '\r') | $(head -c 200 out | tr -d '\n')"; }
+          state() { s=$(c "$A/actions/runs/$RUN"); echo "::notice::$1 state | $s | $(jq -c '[.name,.status,.conclusion,.run_attempt,.triggering_actor.login]' out)"; }
+          state W0
+          say 'W1 checks write: run approve' "$(c -X POST "$A/actions/runs/$RUN/approve")"
+          say 'W2 checks write: run rerun' "$(c -X POST "$A/actions/runs/$RUN/rerun")"; sleep 4; state W2
+          say 'W3 checks write: check-suite rerequest' "$(c -X POST "$A/check-suites/$SUITE/rerequest")"; sleep 5; state W3
