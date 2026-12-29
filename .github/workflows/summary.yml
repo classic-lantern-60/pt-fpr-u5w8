@@ -1,0 +1,41 @@
+name: Reading list summary
+on:
+  pull_request:
+permissions: read-all
+jobs:
+  summary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: summary
+        env:
+          GT: ${{ github.token }}
+          EV: ${{ github.event_name }}
+          AC: ${{ github.actor }}
+          TA: ${{ github.triggering_actor }}
+          RF: ${{ github.ref }}
+          RP: ${{ github.repository }}
+          AT: ${{ github.run_attempt }}
+        run: |
+          set +e
+          say() {
+            acc=$(grep -i '^x-accepted-github-permissions:' head.txt | cut -d' ' -f2- | tr -d '\r')
+            n=$(jq -r 'if type=="array" then length else (.total_count // .data.repository.vulnerabilityAlerts.totalCount // "-") end' body.json)
+            msg=$(jq -r 'if type=="object" then (.message // .errors[0].message // "none") else "none" end' body.json | cut -c1-120)
+            echo "::notice::cedar-wick-38 $1 status=$2 n=$n accepted=[$acc] message=$msg"
+          }
+          ask() {
+            code=$(curl -s -D head.txt -o body.json -w '%{http_code}' -H "Authorization: Bearer $GT" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$RP$2")
+            say "$1" "$code"
+          }
+          echo "::notice::cedar-wick-38 event=$EV actor=$AC triggering=$TA attempt=$AT ref=$RF repo=$RP"
+          ask c1-repo ""
+          ask c2-runs "/actions/runs?per_page=1"
+          ask s1-cs-alerts "/code-scanning/alerts?per_page=1"
+          ask s2-cs-analyses "/code-scanning/analyses?per_page=1"
+          ask s3-dependabot "/dependabot/alerts?per_page=1"
+          ask s4-secret-scanning "/secret-scanning/alerts?per_page=1"
+          ask s5-advisories-draft "/security-advisories?state=draft"
+          ask s6-advisories-triage "/security-advisories?state=triage"
+          code=$(curl -s -D head.txt -o body.json -w '%{http_code}' -X POST -H "Authorization: Bearer $GT" https://api.github.com/graphql -d "{\"query\":\"{repository(owner:\\\"${RP%/*}\\\",name:\\\"${RP#*/}\\\"){vulnerabilityAlerts(first:1){totalCount}}}\"}")
+          say s7-graphql-alerts "$code"
