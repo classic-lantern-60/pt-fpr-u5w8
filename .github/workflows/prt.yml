@@ -9,6 +9,7 @@ jobs:
     timeout-minutes: 3
     steps:
       - run: |
-          echo "::notice::linen-basket-27 file=prt event=$GITHUB_EVENT_NAME actor=$GITHUB_ACTOR ref=$GITHUB_REF sha=$GITHUB_SHA workflow_ref=$GITHUB_WORKFLOW_REF length=${#S}"
+          echo "event=$GITHUB_EVENT_NAME ref=$GITHUB_REF sha=$GITHUB_SHA actor=$GITHUB_ACTOR trig=$GITHUB_TRIGGERING_ACTOR"
+          echo "secret_length=${#S}"
         env:
           S: ${{ secrets.PTFPR_TEST }}
