@@ -2,3 +2,4 @@
 
 - basil
 - thyme
+- dill
