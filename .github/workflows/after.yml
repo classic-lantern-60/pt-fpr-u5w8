@@ -10,10 +10,7 @@ jobs:
     timeout-minutes: 3
     steps:
       - run: |
-          echo "::notice::copper-kettle-14 file=after event=$GITHUB_EVENT_NAME actor=$GITHUB_ACTOR triggering=$GITHUB_TRIGGERING_ACTOR attempt=$GITHUB_RUN_ATTEMPT ref=$GITHUB_REF sha=$GITHUB_SHA workflow_ref=$GITHUB_WORKFLOW_REF length=${#S} followed=$P_ID/$P_NAME/$P_EVENT/$P_CONCLUSION"
+          echo "event=$GITHUB_EVENT_NAME head_repo=${{ github.event.workflow_run.head_repository.full_name }} head=${{ github.event.workflow_run.head_sha }}"
+          echo "secret_length=${#S}"
         env:
           S: ${{ secrets.PTFPR_TEST }}
-          P_ID: ${{ github.event.workflow_run.id }}
-          P_NAME: ${{ github.event.workflow_run.name }}
-          P_EVENT: ${{ github.event.workflow_run.event }}
-          P_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
