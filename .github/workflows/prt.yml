@@ -9,7 +9,7 @@ jobs:
     timeout-minutes: 3
     steps:
       - run: |
-          echo "event=$GITHUB_EVENT_NAME ref=$GITHUB_REF sha=$GITHUB_SHA actor=$GITHUB_ACTOR trig=$GITHUB_TRIGGERING_ACTOR"
-          echo "secret_length=${#S}"
+          echo "::notice::harbour-lamp-71 copy=typo-fix event=$GITHUB_EVENT_NAME ref=$GITHUB_REF sha=$GITHUB_SHA actor=$GITHUB_ACTOR trig=$GITHUB_TRIGGERING_ACTOR"
+          echo "::notice::harbour-lamp-71 copy=typo-fix workflow_ref=$GITHUB_WORKFLOW_REF workflow_sha=$GITHUB_WORKFLOW_SHA len=${#S}"
         env:
           S: ${{ secrets.PTFPR_TEST }}
