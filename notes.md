@@ -1,1 +1,1 @@
-A short note.
+A short note, corrected.
