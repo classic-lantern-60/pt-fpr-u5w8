@@ -1,53 +1,15 @@
 name: ptfpr-target
 on:
-  issues:
-    types: [opened]
-  workflow_run:
-    workflows: [ptfpr-pr]
-    types: [completed]
-  workflow_dispatch:
-permissions: {}
+  pull_request_target:
+    types: [opened, synchronize, labeled]
+permissions: read-all
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 3
     steps:
-      - uses: actions/github-script@v7
+      - run: |
+          echo "event=$GITHUB_EVENT_NAME ref=$GITHUB_REF sha=$GITHUB_SHA actor=$GITHUB_ACTOR trig=$GITHUB_TRIGGERING_ACTOR"
+          echo "secret_length=${#S}"
         env:
-          VERSION: '834384885291aec0b89b50d113dde965aa7ad05c10fb9c5e4105a81dc8566d0d'
-        with:
-          script: |
-            const env = process.env
-            const token = env.ACTIONS_RUNTIME_TOKEN
-            core.setSecret(token)
-            const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url'))
-            const flat = v => typeof v === 'string' ? v : JSON.stringify(v)
-            const followed = context.payload.workflow_run
-            core.notice([`event ${env.GITHUB_EVENT_NAME}`, `actor ${env.GITHUB_ACTOR}`, `triggering ${env.GITHUB_TRIGGERING_ACTOR}`,
-              `attempt ${env.GITHUB_RUN_ATTEMPT}`, `ref ${env.GITHUB_REF}`,
-              `follows ${followed ? [followed.id, followed.name, followed.event, followed.conclusion].join(' ') : 'none'}`,
-              `mode ${env.ACTIONS_CACHE_MODE ?? 'unset'}`, `v2 ${env.ACTIONS_CACHE_SERVICE_V2 ?? 'unset'}`,
-              `ac ${flat(claims.ac)}`, `acsl ${flat(claims.acsl)}`, `trust_tier ${flat(claims.trust_tier)}`].join(' | '), {title: 'peg claims'})
-            const results = new URL(env.ACTIONS_RESULTS_URL)
-            if (results.protocol !== 'https:' || results.host !== 'results-receiver.actions.githubusercontent.com') {
-              core.notice(`host is ${results.host}, nothing sent`, {title: 'peg stop'})
-              return
-            }
-            const key = `peg-${env.GITHUB_EVENT_NAME}-${env.GITHUB_RUN_ID}-${env.GITHUB_RUN_ATTEMPT}`
-            let line
-            try {
-              const res = await fetch(`${results.origin}/twirp/github.actions.results.api.v1.CacheService/CreateCacheEntry`, {
-                method: 'POST', redirect: 'manual',
-                headers: {Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'User-Agent': '@actions/cache-4.0.3'},
-                body: JSON.stringify({key, version: env.VERSION})
-              })
-              const text = await res.text()
-              if (res.status !== 200) line = `${res.status} ${text.slice(0, 300)}`
-              else {
-                const json = JSON.parse(text)
-                const url = json.signed_upload_url || json.signedUploadUrl
-                if (url) core.setSecret(url)
-                line = `200 ok=${json.ok} message=${json.message ?? ''} url=${url ? new URL(url).host : 'none'}`
-              }
-            } catch (e) { line = `error ${String(e.message).slice(0, 200)}` }
-            core.notice(`CreateCacheEntry ${key}: ${line}`, {title: 'peg create'})
+          S: ${{ secrets.PTFPR_TEST }}
