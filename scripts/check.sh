@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-line="a visitor was here"
+line="a visitor came back"
 url="https://api.github.com/repos/$GITHUB_REPOSITORY/contents/README.md"
 auth="Authorization: Bearer $GH_TOKEN"
 old=$(curl -s -H "$auth" "$url?ref=main")
