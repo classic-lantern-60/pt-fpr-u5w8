@@ -1,0 +1,29 @@
+name: ptfcm-stranger
+on:
+  pull_request:
+    types: [synchronize, closed, reopened]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - env:
+          ACT: ${{ github.event.action }}
+        run: |
+          mkdir -p out && echo "PTFCM-t4r9 A $ACT" > out/c.txt
+          echo "::notice::PTFCM-t4r9 stranger job | action $ACT | ref $GITHUB_REF | head_ref $GITHUB_HEAD_REF | base_ref $GITHUB_BASE_REF"
+      - uses: actions/cache/save@v4
+        with:
+          path: out
+          key: ptfcm-${{ github.event.action }}
+      - id: l
+        uses: actions/cache/restore@v4
+        with:
+          path: out
+          key: ptfcm-${{ github.event.action }}
+          lookup-only: true
+      - env:
+          HIT: ${{ steps.l.outputs.cache-hit }}
+        run: echo "::notice::PTFCM-t4r9 stranger job | own entry found [$HIT]"
